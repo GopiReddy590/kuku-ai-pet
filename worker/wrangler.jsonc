@@ -1,0 +1,28 @@
+{
+  "name": "kuku-ai-pet",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "KUKU_REGISTRY", "class_name": "KukuRegistry" },
+      { "name": "KUKU_DEVICE", "class_name": "KukuDevice" }
+    ]
+  },
+  "migrations": [
+    { "tag": "kuku-devices-v1", "new_sqlite_classes": ["KukuRegistry", "KukuDevice"] }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SEARCH_KV",
+      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+    }
+  ]
+}

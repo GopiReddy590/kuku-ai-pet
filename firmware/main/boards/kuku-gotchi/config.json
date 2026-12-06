@@ -1,0 +1,9 @@
+{
+    "type": "kuku-gotchi",
+    "target": "esp32s3",
+    "builds": [
+        {
+            "name": "kuku-gotchi"
+        }
+    ]
+}

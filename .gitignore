@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+*.pem
+*.key
+*.kfw
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+.DS_Store

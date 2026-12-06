@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local `npx wrangler dev`. Never commit the real file (it is git-ignored).
+# On Cloudflare use `npx wrangler secret put NAME` instead.
+API_KEY=choose-a-long-random-sign-in-key
+PET_KEY=choose-a-different-long-random-key
+GROQ_API_KEY=
