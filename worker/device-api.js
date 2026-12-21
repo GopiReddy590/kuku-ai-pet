@@ -102,6 +102,11 @@ async function manage(request, env, path) {
     const { data, status } = await registry(env, 'claim', { code: String(body?.code || '') });
     return json(status === 200 ? { ok: true } : { error: data.error }, status);
   }
+  if (path === '/api/devices/profile') {
+    const { data } = await registry(env, 'list', {});
+    if (!data.devices.some(entry => entry.id === body?.id)) return json({ error: 'Unknown device' }, 404);
+    return device(env, body.id).fetch('https://device/profile', { method: 'POST', body: JSON.stringify(body.profile ?? {}) });
+  }
   if (path === '/api/devices/command') {
     const { data } = await registry(env, 'list', {});
     if (!data.devices.some(entry => entry.id === body?.id)) return json({ error: 'Unknown device' }, 404);

@@ -47,11 +47,11 @@ const SECTIONS = [
     ['Battery', 'The screen dims after 20 seconds while music plays.'],
   ]],
   ['This website', [
-    ['Pet', 'Send a message to the screen as large text, or as voice that Kuku reads aloud, or send a picture. See its status and battery.'],
+    ['Home', 'Send a message to the screen as large text, or as voice that Kuku reads aloud, or send a picture. See its status and battery, and use Repeat, Cancel, Mute and Restart.'],
     ['Long messages', 'A long message scrolls by itself on the AI Pet. Drag it up or down with a finger to read at your own pace; a small bar on the right shows where you are. Tap to close.'],
-    ['Pictures', 'Choose a picture on the Pet tab. It is shrunk to the screen’s size and shown on the AI Pet. Tap it to close.'],
+    ['Pictures', 'On Home, tap Picture and choose one. It is shrunk to the screen’s size and shown on the AI Pet. Tap it to close.'],
     ['Widgets', 'Control Timer and Alarms, open any widget screen on the AI Pet, lock widgets, and see best scores.'],
-    ['Settings', 'Volume, brightness, doze time and Wi-Fi.'],
+    ['Settings', 'About you, volume, brightness, doze time, Wi-Fi and software updates. Tap a row to open it.'],
     ['Browser Kuku', 'Chat with Kuku on screen without the AI Pet.'],
   ]],
   ['If something is wrong', [
@@ -105,7 +105,7 @@ function Steps({ items }) {
 
 function Tabs() {
   return <div className="g-tabsample" aria-label="The website's tabs">
-    {[['robot', 'My AI Pet', 'Pet, Widgets and Settings'], ['music', 'Music', 'Songs and radio'], ['chat', 'Browser Kuku', 'Chat on screen'], ['help', 'Guide', 'This page']].map(([icon, name, text]) =>
+    {[['robot', 'My AI Pet', 'Home, Widgets and Settings'], ['music', 'Music', 'Songs and radio'], ['chat', 'Browser Kuku', 'Chat on screen'], ['help', 'Guide', 'This page']].map(([icon, name, text]) =>
       <div key={name}><Icon name={icon} size="22px"/><b>{name}</b><span>{text}</span></div>)}
   </div>;
 }

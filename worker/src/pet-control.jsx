@@ -58,6 +58,9 @@ export default function PetControl() {
   const [tab, setTab] = useState(() => window.location.hash === '#browser' ? 'browser' : window.location.hash === '#music' ? 'music' : window.location.hash === '#guide' ? 'guide' : 'gotchi');
   const [lock, setLock] = useState(null);  // null while checking
   const install = useInstall();
+  // The phone's own setting, until the owner picks one here.
+  const [dark, setDark] = useState(() => { const kept = localStorage.getItem('kuku.petTheme'); return kept ? kept === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches; });
+  function switchTheme() { localStorage.setItem('kuku.petTheme', dark ? 'light' : 'dark'); setDark(!dark); }
   useEffect(() => {
     fetch('/api/pet/status').then(response => response.json()).then(setLock).catch(() => setLock({ required: false, unlocked: true }));
   }, []);
@@ -66,7 +69,7 @@ export default function PetControl() {
     setLock({ required: true, unlocked: false });
   }
   const choose = name => { setTab(name); window.history.replaceState(null, '', name === 'gotchi' ? window.location.pathname : '#' + name); };
-  return <main className={'pet-page' + (tab !== 'browser' ? ' gotchi-mode' : '')}>
+  return <main className={'pet-page' + (tab !== 'browser' ? ' gotchi-mode' + (dark ? ' g-dark' : '') : '')}>
     <header className="pet-nav"><a href="/" className="pet-back"><Icon name="back"/><span>Chat</span></a>
       <div className="pet-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'gotchi'} onClick={() => choose('gotchi')}><Icon name="robot"/><span>My AI Pet</span></button>
@@ -74,10 +77,11 @@ export default function PetControl() {
         <button type="button" role="tab" aria-selected={tab === 'browser'} onClick={() => choose('browser')}><Icon name="chat"/><span>Browser Kuku</span></button>
         <button type="button" role="tab" aria-selected={tab === 'guide'} onClick={() => choose('guide')}><Icon name="help"/><span>Guide</span></button>
       </div>
+      {tab !== 'browser' && <button type="button" className="pet-lock pet-theme" onClick={switchTheme} aria-label={dark ? 'Use light theme' : 'Use dark theme'} title={dark ? 'Use light theme' : 'Use dark theme'}><Icon name={dark ? 'sun' : 'moon'}/></button>}
       {lock?.required && lock.unlocked && <button type="button" className="pet-lock" onClick={lockAgain}><Icon name="lock"/> <span>Lock</span></button>}
       {!install.installed && tab !== 'guide' && <button type="button" className="pet-lock pet-install" onClick={() => choose('guide')} aria-label="Install app"><Icon name="install"/><span>Install</span></button>}
     </header>
     {(tab === 'gotchi' || tab === 'music') && (lock === null || (lock.required && !lock.unlocked)) ? (lock === null ? null : <PetKey onUnlocked={() => setLock({ required: true, unlocked: true })}/>)
-      : tab === 'gotchi' ? <GotchiDashboard/> : tab === 'music' ? <div className="gotchi"><div className="g-single"><MusicLibrary/></div></div> : tab === 'guide' ? <UserGuide install={install}/> : <BrowserKuku/>}
+      : tab === 'gotchi' ? <GotchiDashboard onMusic={() => choose('music')}/> : tab === 'music' ? <div className="gotchi"><div className="g-single"><MusicLibrary/></div></div> : tab === 'guide' ? <UserGuide install={install}/> : <BrowserKuku/>}
   </main>;
 }

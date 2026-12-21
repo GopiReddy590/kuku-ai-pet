@@ -28,6 +28,12 @@ of anyone else are in this repository.**
 | [`tools/`](tools) | `sign_update.py`: signs firmware for over-the-air updates. |
 | [`docs/`](docs) | [`SETUP.md`](docs/SETUP.md) (step by step) and project notes. |
 
+## Personality and About you
+
+The pet talks as a playful, cheeky companion (in English). Change its character in `DEVICE_PROMPT` in
+`worker/device-session.js`. On the website, **My AI Pet → Settings → About you** holds optional notes about the owner
+(`worker/profile.js`); they are added to the pet's instructions. The pet pages have light and dark themes.
+
 ## What you need
 
 - **The pet:** built and tested on the *Cheeko Gotchi* board (ESP32-S3R8, 296x240 round-cornered screen, JD9853, CST810 touch). Other boards need their own board folder (see `firmware/docs`).
@@ -68,6 +74,7 @@ cd worker && npm ci && for t in device-api models search voice-api; do node $t.t
 ## Safety and privacy
 
 - During a conversation the pet sends audio to your own Worker, which passes it to the speech and chat providers you enabled. Check those providers' privacy terms.
+- Anything saved under **About you** is kept in your Worker and sent to the chat providers with each question. Do not enter passwords, IDs, or bank or health details. You can delete it on the website.
 - Flashing replaces the pet's software. Read the backup step in SETUP first.
 - If children will use it, review replies yourself; this project has no child-safety certification.
 

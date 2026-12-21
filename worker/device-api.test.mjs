@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import worker from './worker.js';
 import { KukuRegistry } from './device-registry.js';
+import { cleanProfile, profilePrompt, PROFILE_FIELDS } from './profile.js';
 import { KukuDevice, DAILY_TURNS, DAILY_SPOKEN_MESSAGES, DEVICE_PROMPT, REPEAT_REQUEST, MUSIC_REQUEST } from './device-session.js';
 import { cleanMessage, MAX_MESSAGE_CHARS, readState, withTimerNow } from './device-control.js';
 import { demuxOggOpus, muxOggOpus, oggCrc, packetDurationMs, regroupPackets, splitFrames } from './ogg-opus.js';
@@ -162,6 +163,15 @@ assert.equal(list.data.devices.length, 1);
 const id = list.data.devices[0].id;
 const { session, sockets } = devices.get(id) || (env.KUKU_DEVICE.get(id), devices.get(id));
 
+// The owner's details are saved with their pet and can be read back.
+{
+  assert.equal((await call('/api/devices/profile', { method: 'POST', body: { id, profile: {} } })).status, 401);
+  assert.equal((await call('/api/devices/profile', { method: 'POST', auth: true, body: { id: 'f'.repeat(64), profile: {} } })).status, 404);
+  const saved = await call('/api/devices/profile', { method: 'POST', auth: true, body: { id, profile: { name: 'Sam', likes: 'cricket' } } });
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await call('/api/devices', { auth: true })).data.devices[0].profile, { name: 'Sam', likes: 'cricket' });
+}
+
 // A tap-to-talk turn. The face shows thinking while the reply is prepared.
 const TURN = ['stt', 'llm', 'llm', 'tts:start', 'tts:sentence_start', 'tts:stop'];
 const ws = socket();
@@ -189,6 +199,15 @@ assert.equal(ws.sent[1].emotion, 'thinking');
 // The device gets accurate facts about itself, within the chat API's size limit.
 assert.ok(systemPrompt.startsWith(DEVICE_PROMPT) && DEVICE_PROMPT.length <= 4000);
 assert.match(DEVICE_PROMPT, /search the web/);
+assert.match(DEVICE_PROMPT, /cheeky/);
+assert.match(systemPrompt, /What to call them: Sam\n- Likes: cricket/);
+{
+  const full = cleanProfile(Object.fromEntries(PROFILE_FIELDS.map(([key]) => [key, '"'.repeat(999)])));
+  assert.ok((DEVICE_PROMPT + profilePrompt(full)).length <= 4000, 'the longest profile must still be accepted by the chat handler');
+  assert.deepEqual(cleanProfile({ name: '  Sam\n- Other: x ', likes: 7, extra: 'no' }), { name: 'Sam - Other: x' });
+  assert.equal(profilePrompt({}), '');
+  assert.match(profilePrompt({ name: 'Sam' }), /What to call them: Sam/);
+}
 assert.equal(voiceCalls[0].model, '@cf/deepgram/aura-1');
 assert.equal(voiceCalls[0].encoding, 'opus');
 assert.equal(voiceCalls[0].container, 'ogg');

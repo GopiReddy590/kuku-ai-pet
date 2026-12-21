@@ -1,8 +1,10 @@
 import { Icon } from './icons.jsx';
 // Live control of the paired AI Pet, laid out for a phone first.
-import MusicLibrary from './music-player.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import './gotchi.css';
+import { PROFILE_FIELDS } from '../profile.js';
+
+const PROFILE_LABELS = { name: 'What should it call you?', about: 'Anything else it should know' };
 
 const REFRESH_MS = 2000;
 const MAX_CHARS = 400;
@@ -33,7 +35,7 @@ function Hero({ device, name, latest, onUpdate }) {
         <li>{state.wifi || 'Wi-Fi unknown'}{state.signal && ' · ' + state.signal}</li>
       </ul> : <p className="g-muted">Last seen {when(device.last_seen)}</p>}
     </div>
-    {!online && <p className="g-tip">To control it here, swipe down on your AI Pet and turn <b>Web</b> on.</p>}
+    {!online && <p className="g-tip"><Icon name="alert"/> <span>Your AI Pet is offline. Switch it on, swipe down on its screen and turn <b>Web</b> on.</span></p>}
   </section>;
 }
 
@@ -343,40 +345,68 @@ function UpdateCard({ device, send, setToast, latest, reloadLatest, onStart, upd
   </section>;
 }
 
-function Controls({ state, send }) {
+function QuickActions({ state, send }) {
   const muted = state.volume === 0;
-  return <>
-    <section className="g-card">
-      <h3>Quick actions</h3>
-      <div className="g-actions">
-        <button type="button" className="a-repeat" onClick={() => send('repeat')} disabled={state.activity !== 'idle' || !state.can_repeat}><i><Icon name="repeat" size="22px"/></i><b>Repeat</b><small>{state.can_repeat ? 'Say the last answer again' : 'Nothing to repeat yet'}</small></button>
-        <button type="button" className="a-cancel" onClick={() => send('cancel')} disabled={state.activity === 'idle'}><i><Icon name="close" size="22px"/></i><b>Cancel</b><small>{state.activity === 'idle' ? 'Nothing is happening' : 'Stop what it is doing'}</small></button>
-        <button type="button" className="a-mute" onClick={() => send('mute', !muted)} aria-pressed={muted}><i><Icon name={muted ? 'mute' : 'sound'} size="22px"/></i><b>{muted ? 'Unmute' : 'Mute'}</b><small>{muted ? 'Sound is off' : 'Silence the speaker'}</small></button>
-        <button type="button" className="a-restart" onClick={() => window.confirm('Restart your AI Pet?') && send('restart')}><i><Icon name="power" size="22px"/></i><b>Restart</b><small>Switch off and on again</small></button>
-      </div>
-    </section>
-    <section className="g-card">
-      <h3>Sound and screen</h3>
-      <Level label="Volume" min={0} value={state.volume} onSet={v => send('volume', v)}/>
-      <Level label="Brightness" min={10} value={state.brightness} onSet={v => send('brightness', v)}/>
-      <div className="g-label">Doze after</div>
-      <div className="g-pills" role="group" aria-label="Doze after">
-        {DOZE.map(m => <button type="button" key={m} aria-pressed={state.doze === m} onClick={() => send('doze', m)}>{m ? m + ' min' : 'Never'}</button>)}
-      </div>
-    </section>
-    <section className="g-card">
-      <h3>Wi-Fi</h3>
-      <ul className="g-networks">
-        {state.wifi && <li><span><b>{state.wifi}</b><small>In use{state.signal && ' · ' + state.signal + ' signal'}</small></span></li>}
-        {state.saved.filter(n => n !== state.wifi).map(network => <li key={network}>
-          <span><b>{network}</b><small>Saved</small></span>
-          <button type="button" onClick={() => window.confirm('Switch your AI Pet to ' + network + '? It disconnects for a moment.') && send('wifi_connect', network)}>Switch</button>
-          <button type="button" className="quiet" onClick={() => window.confirm('Forget ' + network + '? You would need its password to add it again.') && send('wifi_forget', network)}>Forget</button>
-        </li>)}
-      </ul>
-      <p className="g-muted">Add new networks on the AI Pet itself.</p>
-    </section>
-  </>;
+  const actions = [
+    ['a-repeat', 'repeat', 'Repeat', () => send('repeat'), state.activity !== 'idle' || !state.can_repeat],
+    ['a-cancel', 'close', 'Cancel', () => send('cancel'), state.activity === 'idle'],
+    ['a-mute', muted ? 'mute' : 'sound', muted ? 'Unmute' : 'Mute', () => send('mute', !muted), false],
+    ['a-restart', 'power', 'Restart', () => window.confirm('Restart your AI Pet?') && send('restart'), false]
+  ];
+  return <section className="g-quick" aria-label="Quick actions">
+    {actions.map(([style, icon, label, act, off]) => <button type="button" key={style} className={style} onClick={act} disabled={off} aria-pressed={style === 'a-mute' ? muted : undefined}>
+      <i><Icon name={icon} size="20px"/></i>{label}
+    </button>)}
+  </section>;
+}
+
+function SoundCard({ state, send }) {
+  return <div>
+    <Level label="Volume" min={0} value={state.volume} onSet={v => send('volume', v)}/>
+    <Level label="Brightness" min={10} value={state.brightness} onSet={v => send('brightness', v)}/>
+    <div className="g-label">Doze after</div>
+    <div className="g-pills" role="group" aria-label="Doze after">
+      {DOZE.map(m => <button type="button" key={m} aria-pressed={state.doze === m} onClick={() => send('doze', m)}>{m ? m + ' min' : 'Never'}</button>)}
+    </div>
+  </div>;
+}
+
+function WifiCard({ state, send }) {
+  return <div>
+    <ul className="g-networks">
+      {state.wifi && <li><span><b>{state.wifi}</b><small>In use{state.signal && ' \u00b7 ' + state.signal + ' signal'}</small></span></li>}
+      {state.saved.filter(n => n !== state.wifi).map(network => <li key={network}>
+        <span><b>{network}</b><small>Saved</small></span>
+        <button type="button" onClick={() => window.confirm('Switch your AI Pet to ' + network + '? It disconnects for a moment.') && send('wifi_connect', network)}>Switch</button>
+        <button type="button" className="quiet" onClick={() => window.confirm('Forget ' + network + '? You would need its password to add it again.') && send('wifi_forget', network)}>Forget</button>
+      </li>)}
+    </ul>
+    <p className="g-muted">Add new networks on the AI Pet itself.</p>
+  </div>;
+}
+
+// Message and picture share one card; both stay mounted so switching never loses what was typed or chosen.
+function SendCard({ device, send }) {
+  const [kind, setKind] = useState('message');
+  return <section className="g-card g-send">
+    <div className="g-switch" role="group" aria-label="What to send">
+      {[['message', 'chat', 'Message'], ['picture', 'picture', 'Picture']].map(([name, icon, label]) =>
+        <button type="button" key={name} aria-pressed={kind === name} onClick={() => setKind(name)}><Icon name={icon}/> {label}</button>)}
+    </div>
+    <div hidden={kind !== 'message'}><Composer device={device} send={send}/></div>
+    <div hidden={kind !== 'picture'}><PictureCard device={device}/></div>
+  </section>;
+}
+
+// One row of Settings. Only one is open at a time.
+function Section({ id, icon, title, note, open, setOpen, children }) {
+  const shown = open === id;
+  return <details className={'g-card g-section' + (id === 'remove' ? ' g-danger' : '')} open={shown}>
+    <summary onClick={event => { event.preventDefault(); setOpen(shown ? '' : id); }}>
+      <i><Icon name={icon} size="20px"/></i><span><b>{title}</b><small>{note}</small></span>
+    </summary>
+    <div className="g-body">{children}</div>
+  </details>;
 }
 
 function PairForm({ onPaired }) {
@@ -401,7 +431,34 @@ function PairForm({ onPaired }) {
   </form>;
 }
 
-export default function GotchiDashboard() {
+// What the pet knows about its owner. The form keeps its own copy, so the page refreshing never overwrites typing.
+function ProfileCard({ device, setToast, onSaved }) {
+  const [form, setForm] = useState(() => ({ ...device.profile }));
+  const [busy, setBusy] = useState(false);
+  async function save(profile) {
+    setBusy(true);
+    const sent = await request('/api/devices/profile', { id: device.id, profile });
+    if (sent.ok) { setForm(sent.data.profile); onSaved(); }
+    setToast(sent.ok ? { text: Object.keys(sent.data.profile).length ? 'Saved. Your AI Pet will use it from now on.' : 'Your details are deleted.' } : { text: sent.error, bad: true });
+    setBusy(false);
+  }
+  return <form className="g-card g-profile" onSubmit={event => { event.preventDefault(); save(form); }}>
+    <h3>About you</h3>
+    <p className="g-muted">Your AI Pet uses this when it talks to you. Every field is optional.</p>
+    {PROFILE_FIELDS.map(([key, label, max]) => <label key={key}>
+      <span className="g-label">{PROFILE_LABELS[key] || label}</span>
+      {max > 100
+        ? <textarea rows="2" maxLength={max} value={form[key] || ''} onChange={event => setForm({ ...form, [key]: event.target.value })}/>
+        : <input maxLength={max} value={form[key] || ''} onChange={event => setForm({ ...form, [key]: event.target.value })}/>}
+    </label>)}
+    <button type="submit" className="g-primary" disabled={busy}>{busy ? 'Saving…' : 'Save details'}</button>
+    {Object.keys(device.profile || {}).length > 0 && <button type="button" className="g-clear" disabled={busy}
+      onClick={() => { if (window.confirm('Delete everything saved about you?')) save({}); }}>Delete my details</button>}
+    <p className="g-note">These are sent to the AI services that write your pet’s replies, so leave out passwords, IDs and bank or health details. Removing the AI Pet deletes them.</p>
+  </form>;
+}
+
+export default function GotchiDashboard({ onMusic }) {
   const [devices, setDevices] = useState(null);
   const [chosen, setChosen] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -433,6 +490,7 @@ export default function GotchiDashboard() {
   }, [toast]);
 
   const [view, setView] = useState('pet');
+  const [open, setOpen] = useState('');
   const index = Math.max(0, devices?.findIndex(d => d.id === chosen) ?? 0);
   const device = devices?.[index];
   const mine = updating && device && updating.id === device.id ? updating : null;
@@ -472,19 +530,20 @@ export default function GotchiDashboard() {
         {devices.map((d, i) => <button type="button" key={d.id} aria-pressed={i === index} onClick={() => setChosen(d.id)}>AI Pet {i + 1}{d.online ? ' ●' : ''}</button>)}
       </div>}
       <div className="g-pills g-views" role="tablist" aria-label="Sections">
-        {[['pet', 'Pet'], ['widgets', 'Widgets'], ['settings', 'Settings']].map(([name, label]) =>
+        {[['pet', 'Home'], ['widgets', 'Widgets'], ['settings', 'Settings']].map(([name, label]) =>
           <button type="button" role="tab" key={name} aria-selected={view === name} aria-pressed={view === name} onClick={() => setView(name)}>{label}</button>)}
       </div>
       {/* Keyed so a half-typed message never moves to another AI Pet. */}
       {mine && <div className="g-single g-progress-wrap"><UpdateProgress updating={mine} device={device} onDismiss={() => setUpdating(null)}/></div>}
-      <div className="g-grid" key={device.id}>
+      <div className={view === 'settings' ? 'g-single' : 'g-grid'} key={device.id}>
         {view === 'pet' && <>
           <div className="g-column">
-            <Hero device={device} name={'AI Pet ' + (index + 1)} latest={latest} onUpdate={() => setView('settings')}/>
+            <Hero device={device} name={'AI Pet ' + (index + 1)} latest={latest} onUpdate={() => { setView('settings'); setOpen('update'); }}/>
+            {device.online && <QuickActions state={device.state} send={control}/>}
           </div>
           <div className="g-column">
-            <Composer device={device} send={(name, value) => command(device.id, name, value)}/>
-            <PictureCard device={device}/>
+            <SendCard device={device} send={(name, value) => command(device.id, name, value)}/>
+            <button type="button" className="g-card g-link" onClick={onMusic}><i><Icon name="music" size="20px"/></i><span><b>Music and radio</b><small>Play songs on your AI Pet</small></span></button>
           </div>
         </>}
         {view === 'widgets' && (device.online && device.state.widgets ? <>
@@ -496,24 +555,31 @@ export default function GotchiDashboard() {
             <WidgetsCard state={device.state} send={control}/>
             <PetCard state={device.state} send={control}/>
             <ToysCard state={device.state} send={control}/>
-            <MusicLibrary/>
           </div>
         </> : <div className="g-column"><p className="g-note bad">{device.online ? 'Your AI Pet needs the latest update for widgets.' : 'Your AI Pet is offline. Widgets appear when it connects.'}</p></div>)}
-        {view === 'settings' && <>
-          <div className="g-column">{device.online && <Controls state={device.state} send={control}/>}</div>
-          <div className="g-column">
+        {view === 'settings' && <div className="g-column">
+          <Section id="about" icon="heart" title="About you" note={device.profile?.name ? 'Kuku calls you ' + device.profile.name : 'Help your pet know you'} open={open} setOpen={setOpen}>
+            <ProfileCard device={device} setToast={setToast} onSaved={load}/>
+          </Section>
+          {device.online && <>
+            <Section id="sound" icon="sound" title="Sound and screen" note={'Volume ' + device.state.volume + '% \u00b7 Brightness ' + device.state.brightness + '%'} open={open} setOpen={setOpen}>
+              <SoundCard state={device.state} send={control}/>
+            </Section>
+            <Section id="wifi" icon="wifi" title="Wi-Fi" note={device.state.wifi || 'Unknown'} open={open} setOpen={setOpen}>
+              <WifiCard state={device.state} send={control}/>
+            </Section>
+          </>}
+          <Section id="update" icon="install" title="Software update" note={device.state?.version ? 'Version ' + device.state.version : 'Your AI Pet is offline'} open={open} setOpen={setOpen}>
             <UpdateCard device={device} send={control} setToast={setToast} latest={latest} reloadLatest={reloadLatest} onStart={to => startUpdate(device.id, to)} updating={mine}/>
-            <details className="g-card g-more">
-              <summary>Pair another AI Pet</summary>
-              <PairForm onPaired={load}/>
-            </details>
-            <details className="g-card g-more g-danger">
-              <summary>Remove this AI Pet</summary>
-              <p className="g-muted">It stops working with your account until you enter its new code.</p>
-              <button type="button" onClick={remove}>Remove AI Pet {index + 1}</button>
-            </details>
-          </div>
-        </>}
+          </Section>
+          <Section id="pair" icon="plus" title="Pair another AI Pet" note="Add one with its code" open={open} setOpen={setOpen}>
+            <PairForm onPaired={load}/>
+          </Section>
+          <Section id="remove" icon="close" title={'Remove AI Pet ' + (index + 1)} note="Disconnect it from your account" open={open} setOpen={setOpen}>
+            <p className="g-muted">It stops working with your account until you enter its new code. Your saved details are deleted.</p>
+            <button type="button" onClick={remove}>Remove AI Pet {index + 1}</button>
+          </Section>
+        </div>}
       </div>
     </>}
     {toast && <div className={'g-toast' + (toast.bad ? ' bad' : '')} role="status">{toast.text}</div>}
